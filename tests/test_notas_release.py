@@ -70,7 +70,8 @@ def test_une_renglones_cortados_pero_no_bloques():
 @pytest.mark.parametrize("firmado", [False, True])
 def test_notas_completas(firmado):
     notas = nr.armar_notas("v0.3.0", firmado, CHANGELOG)
-    assert notas.startswith("### Agregado\n\n- Algo nuevo.")
+    assert notas.startswith("> **Versión beta.**")
+    assert "### Agregado\n\n- Algo nuevo." in notas
     assert "Un arreglo" not in notas
     assert "## Instalación" in notas
     assert "PDFStudio-0.3.0-windows.zip" in notas
@@ -78,6 +79,20 @@ def test_notas_completas(firmado):
     assert "SHA256SUMS.txt" in notas
     assert ("SignPath Foundation" in notas) == firmado
     assert ("Windows protegió su PC" in notas) == (not firmado)
+
+
+def test_notas_recomiendan_el_setup_con_links_fijos():
+    notas = nr.armar_notas("v0.3.0", False, CHANGELOG)
+    fijo_setup = "https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-Setup.exe"
+    fijo_zip = "https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-windows.zip"
+    assert fijo_setup in notas and fijo_zip in notas
+    assert notas.index("Recomendada") < notas.index(fijo_setup) < notas.index("Alternativa") < notas.index(fijo_zip)
+    assert "PDFStudio-0.3.0-Setup.exe" in notas
+    assert "Siguiente" in notas and "Instalar" in notas and "Abrir PDF Studio" in notas
+    # Beta, con el enlace para reportar errores
+    assert "beta" in notas.lower() and notas.count("https://github.com/demian-luda/pdf-studio/issues") >= 2
+    # Las barras de las rutas de Windows quedan bien escritas
+    assert r"%LOCALAPPDATA%\Programs\PDF Studio" in notas and r"%APPDATA%\PDFStudio" in notas
 
 
 def test_version_actual_tiene_notas():

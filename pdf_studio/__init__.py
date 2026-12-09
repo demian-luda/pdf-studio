@@ -3,7 +3,10 @@ import os as _os
 import sys as _sys
 
 NOMBRE_APP = "PDF Studio"
-__version__ = "0.4.0"
+__version__ = "0.5.0"
+ES_BETA = True
+URL_REPOSITORIO = "https://github.com/demian-luda/pdf-studio"
+URL_REPORTAR = URL_REPOSITORIO + "/issues"      # reportar errores (Issues de GitHub)
 
 # pymupdf 2.0 instala como dependencias pymupdf_layout y pymupdf4llm, y al importarse carga
 # los dos (con onnxruntime y modelos de análisis de diagramación): más de un segundo de

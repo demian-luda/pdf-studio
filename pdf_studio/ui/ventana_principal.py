@@ -407,6 +407,10 @@ class VentanaPrincipal(QMainWindow):
         self.acc_paleta = self._accion("Paleta de comandos", "command", "Ctrl+K", self.abrir_paleta, grupo=H,
                                        tip="Buscá cualquier acción por su nombre.")
         self.acc_acerca = self._accion("Acerca de PDF Studio", "info", None, self.acerca_de, grupo=H)
+        self.acc_bienvenida = self._accion("Bienvenida y primeros pasos", "book-open", None, self.mostrar_bienvenida,
+                                           grupo=H, corto="Bienvenida",
+                                           tip="Repasa en cuatro pantallas cómo abrir, firmar, reconocer texto "
+                                               "e instalar una fuente.")
         self.acc_mas = self._accion("Más opciones", "ellipsis", None, None, grupo="")
 
         # Navegación con teclado (no aparecen en la paleta)
@@ -434,6 +438,7 @@ class VentanaPrincipal(QMainWindow):
         for a in (self.acc_guardar_como, self.acc_sobrescribir, self.acc_cerrar):
             menu_mas.addAction(a)
         menu_mas.addSeparator()
+        menu_mas.addAction(self.acc_bienvenida)
         menu_mas.addAction(self.acc_acerca)
         menu_mas.addAction(self.acc_salir)
         enc.agregar_menu(enc.rapida, self.acc_mas, menu_mas)
@@ -482,7 +487,7 @@ class VentanaPrincipal(QMainWindow):
         herramientas = enc.agregar_pestana("Herramientas")
         for a in (self.acc_ocr, self.acc_convertir_editable, self.acc_importar_fotos, self.acc_comprimir,
                   self.acc_borrar_metadatos, self.acc_comparar, self.acc_lotes, None,
-                  self.acc_sustituir, self.acc_chequear, None, self.acc_paleta, self.acc_acerca):
+                  self.acc_sustituir, self.acc_chequear, None, self.acc_paleta, self.acc_bienvenida, self.acc_acerca):
             herramientas.addSeparator() if a is None else herramientas.addAction(a)
         enc.finalizar()
         enc.pestanas.setCurrentIndex(1)       # arranca en "Editar"
@@ -2813,3 +2818,18 @@ class VentanaPrincipal(QMainWindow):
 
     def acerca_de(self) -> None:
         DialogoAcerca(self).exec()
+
+    def mostrar_bienvenida(self):
+        """Abre la bienvenida sin bloquear (el documento sigue cargando detrás)."""
+        from pdf_studio.ui.bienvenida import DialogoBienvenida
+        dialogo = DialogoBienvenida(self)
+        dialogo.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialogo.open()
+        return dialogo
+
+    def bienvenida_al_arrancar(self) -> None:
+        """Primer arranque: la bienvenida, cuando ya se ve la primera página. Con «No volver a
+        mostrar» no aparece más."""
+        from pdf_studio.ui.bienvenida import debe_mostrarse
+        if debe_mostrarse():
+            self._cuando_se_vea(lambda: None if self._cerrada else self.mostrar_bienvenida())

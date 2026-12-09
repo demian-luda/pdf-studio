@@ -1,5 +1,6 @@
-"""Arma las notas de un release: la sección de CHANGELOG.md de esa versión, más los pasos
-de instalación, la nota sobre la firma del .exe y cómo comprobar la descarga.
+"""Arma las notas de un release: el aviso de beta, la sección de CHANGELOG.md de esa versión, más
+los pasos de instalación (el Setup como opción recomendada, con los links fijos a la última), la
+nota sobre la firma y cómo comprobar la descarga.
 
 Uso (lo llama el workflow de release):
     python herramientas/notas_release.py v0.2.0 --salida notas.md [--firmado]
@@ -84,34 +85,64 @@ def unir_renglones(lineas: list[str]) -> list[str]:
     return resultado
 
 
+URL_REPO = "https://github.com/demian-luda/pdf-studio"
+URL_SETUP = URL_REPO + "/releases/latest/download/PDFStudio-Setup.exe"
+URL_ZIP = URL_REPO + "/releases/latest/download/PDFStudio-windows.zip"
+URL_REPORTAR = URL_REPO + "/issues"
+
+
+def aviso_beta() -> str:
+    return (f"> **Versión beta.** PDF Studio ya se puede usar todos los días, pero puede tener errores. "
+            f"Si encontrás uno, [reportalo en GitHub]({URL_REPORTAR}) (Issues).")
+
+
 def pasos_instalacion(version: str, firmado: bool) -> str:
-    """Pasos de instalación y verificación, iguales a los del README."""
+    """Pasos de instalación y verificación, iguales a los del README. El Setup es la opción
+    recomendada; los links fijos (sin versión) bajan siempre la última."""
     zip_ = f"PDFStudio-{version}-windows.zip"
+    setup = f"PDFStudio-{version}-Setup.exe"
     if firmado:
-        firma = ("El `.exe` está firmado. Free code signing provided by "
+        firma = ("El instalador y el `.exe` están firmados. Free code signing provided by "
                  "[SignPath.io](https://about.signpath.io/), certificate by "
                  "[SignPath Foundation](https://signpath.org/).")
     else:
-        firma = ("El `.exe` todavía no está firmado: Windows puede mostrar «Windows protegió su PC». "
-                 "Hacé clic en *Más información → Ejecutar de todas formas*.")
+        firma = ("El instalador y el `.exe` todavía no están firmados: Windows puede mostrar «Windows protegió "
+                 "su PC». Hacé clic en *Más información → Ejecutar de todas formas*.")
     return f"""## Instalación
 
-1. Descargá `{zip_}` y descomprimilo completo.
-2. Hacé doble clic en **`Instalar.cmd`**. No pide permisos de administrador: copia la app a \
-`%LOCALAPPDATA%\\Programs\\PDF Studio`, crea los accesos directos y agrega PDF Studio a «Abrir con» \
-para los PDF, sin cambiar tu programa predeterminado.
-3. Abrí **PDF Studio** desde el menú Inicio.
+### Recomendada: el instalador (un solo archivo)
 
-**Para actualizar:** cerrá PDF Studio y hacé lo mismo con el ZIP nuevo. Reemplaza la versión \
-anterior, y tus firmas y tu configuración en `%APPDATA%\\PDFStudio` se conservan.
+1. Descargá **[PDFStudio-Setup.exe]({URL_SETUP})**.
+2. Hacé doble clic en el archivo descargado, después en **Siguiente** y en **Instalar**. No pide \
+permisos de administrador.
+3. Al terminar, dejá marcada la casilla **Abrir PDF Studio**. Queda un acceso directo en el escritorio \
+y en el menú Inicio.
+
+Ya trae todo: el reconocimiento de texto (OCR, en español e inglés) y la compresión máxima funcionan \
+sin instalar nada más. Para desinstalar: *Configuración → Aplicaciones → PDF Studio → Desinstalar*.
+
+### Alternativa: el ZIP
+
+1. Descargá **[PDFStudio-windows.zip]({URL_ZIP})** y descomprimilo completo.
+2. Hacé doble clic en **`Instalar.cmd`**. Copia la app a `%LOCALAPPDATA%\\Programs\\PDF Studio` (la misma \
+carpeta que el instalador), crea los accesos directos y agrega PDF Studio a «Abrir con» para los PDF, sin \
+cambiar tu programa predeterminado.
+
+Estos dos links bajan siempre la última versión. Los de esta versión son `{setup}` y `{zip_}`.
+
+**Para actualizar:** cerrá PDF Studio y abrí el instalador nuevo (o el `Instalar.cmd` del ZIP nuevo). \
+Reemplaza la versión anterior, sin desinstalarla, y tus firmas y tu configuración en \
+`%APPDATA%\\PDFStudio` se conservan.
 
 {firma}
 
 **Comprobá la descarga** comparando su SHA-256 con el de `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\\{zip_} -Algorithm SHA256
-```"""
+Get-FileHash .\\PDFStudio-Setup.exe -Algorithm SHA256
+```
+
+**¿Encontraste un error?** [Reportalo en GitHub]({URL_REPORTAR}): contá qué hiciste y qué pasó."""
 
 
 def armar_notas(tag: str, firmado: bool, changelog: str | None = None) -> str:
@@ -119,7 +150,7 @@ def armar_notas(tag: str, firmado: bool, changelog: str | None = None) -> str:
     if changelog is None:
         changelog = CHANGELOG.read_text(encoding="utf-8")
     cambios = seccion_changelog(changelog, version)
-    return f"{cambios}\n\n{pasos_instalacion(version, firmado)}\n"
+    return f"{aviso_beta()}\n\n{cambios}\n\n{pasos_instalacion(version, firmado)}\n"
 
 
 def main(argv: list[str] | None = None) -> int:

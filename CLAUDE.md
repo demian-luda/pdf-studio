@@ -47,7 +47,7 @@ Idioma de la interfaz: **español rioplatense**. Comentarios del código en espa
 | Imágenes (quitar fondo de firmas) | `Pillow`, `numpy` |
 | Análisis de fuentes e instancias variables | `fontTools` |
 | Fotos y escaneados a documento editable | `opencv-python-headless`, `python-docx`, `spylls` (corrector) |
-| Empaquetado | `PyInstaller`, en modo carpeta (ZIP con instalador) |
+| Empaquetado | `PyInstaller`, en modo carpeta (ZIP con instalador) + Inno Setup 6 (`PDFStudio-Setup.exe`) |
 
 Usar un entorno virtual (`.venv`). Versiones fijadas en `requirements.txt` (desarrollo) y `requirements-empaquetado.txt` (lo que arma el workflow).
 
@@ -80,7 +80,7 @@ pdf_studio/
     instalador.py         # instalación asistida (con confirmación)
     catalogo_fuentes.py   # fuentes libres (Google Fonts y archivos oficiales) y comerciales
   recursos/               # íconos Lucide, fuentes incluidas, diccionarios, logo
-instalador/               # instalar.ps1, desinstalar.ps1, Instalar.cmd
+instalador/               # PDFStudio.iss (Setup de un solo archivo), instalar.ps1, desinstalar.ps1, Instalar.cmd
 herramientas/             # empaquetar.py, generar_iconos_app.py, catálogo de Google Fonts
 tests/
   pdfs_prueba/            # PDFs de ejemplo sin datos reales (fuentes/: casos difíciles sintéticos)
@@ -201,7 +201,9 @@ Para PDFs con fuente privada: opción **"Reemplazar fuente en todo el documento"
 ## Versiones y publicación
 
 - Versión en `pyproject.toml` y `pdf_studio/__init__.py` (van siempre iguales). `CHANGELOG.md` en español con lo agregado en cada una.
-- Para publicar: subir la versión, actualizar el changelog, commit + push y crear el tag `vX.Y.Z`. El workflow `.github/workflows/release.yml` corre las pruebas, arma el `.exe` (con `--autoprueba`) y publica el release con el ZIP y `SHA256SUMS.txt`. Verificar que quede publicado con los dos archivos.
+- Para publicar: subir la versión, actualizar el changelog, commit + push y crear el tag `vX.Y.Z`. El workflow `.github/workflows/release.yml` corre las pruebas, arma el `.exe` (con `--autoprueba`) arma `PDFStudio-<versión>-Setup.exe` con Inno Setup, lo instala en silencio y corre la autoprueba sobre la app instalada, lo desinstala verificando que no queden restos (`herramientas/probar_setup.ps1`, que nunca se corre en la PC) y publica el release con el Setup y el ZIP, sus copias sin versión (`PDFStudio-Setup.exe`, `PDFStudio-windows.zip`, para los links `releases/latest/download/...`) y `SHA256SUMS.txt`. Verificar que quede publicado con los cinco archivos y que no quede como *pre-release* (los links fijos dejarían de andar).
+- El Setup y el instalador del ZIP usan la misma carpeta, los mismos accesos directos y las mismas claves; cada uno borra la entrada de *Aplicaciones* del otro. El `AppId` de `PDFStudio.iss` no cambia nunca. La app crea el mutex `PDFStudioAbierto` para que el Setup pida cerrarla.
+- Beta: `ES_BETA` y `URL_REPORTAR` en `pdf_studio/__init__.py` («Acerca de» y la bienvenida); el aviso de las notas sale de `herramientas/notas_release.py`.
 - El instalador reemplaza la versión anterior y conserva lo que hay en `%APPDATA%\PDFStudio`.
 - Firma con SignPath Foundation: preparada y desactivada hasta que aprueben el proyecto (ver `CODE_SIGNING.md`).
 

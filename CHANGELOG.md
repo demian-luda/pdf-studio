@@ -2,6 +2,32 @@
 
 Todos los cambios importantes de cada versión. Las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-09
+
+PDF Studio pasa a ser una **beta pública**: «Acerca de», el README y las notas de cada versión lo
+dicen, con un enlace para reportar errores en GitHub.
+
+### Agregado
+
+- **Instalador de un solo archivo: `PDFStudio-Setup.exe`.** Se descarga, doble clic, *Siguiente*,
+  *Instalar*, y queda el acceso directo en el escritorio y en el menú Inicio. No pide permisos de
+  administrador, trae lo mismo que el ZIP (OCR en español e inglés y compresión máxima, sin instalar
+  nada más) y al terminar ofrece abrir PDF Studio. Usa la misma carpeta y la misma configuración que
+  el instalador del ZIP: instalar una versión nueva encima actualiza sin perder firmas ni
+  configuración, y se pasa de uno a otro sin que queden dos entradas en *Aplicaciones*. Se
+  desinstala desde *Configuración → Aplicaciones*, y si PDF Studio está abierto pide cerrarlo antes.
+- **Links fijos a la última versión**, para compartir:
+  [PDFStudio-Setup.exe](https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-Setup.exe)
+  y [PDFStudio-windows.zip](https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-windows.zip).
+- **Bienvenida** en el primer arranque: cuatro pantallas cortas (abrir un PDF, firmar, reconocer
+  texto, instalar una fuente que un PDF pide), con «No volver a mostrar». Se vuelve a ver desde
+  *Herramientas → Bienvenida*.
+
+### Cambiado
+
+- Al desinstalar (con el Setup o con el ZIP) también se borran las cachés de `%LOCALAPPDATA%\PDFStudio`.
+  Las firmas y la configuración se conservan.
+
 ## [0.4.0] - 2026-11-16
 
 ### Cambiado
@@ -106,6 +132,8 @@ en imagen y firma digital con certificado, OCR, conversión de escaneados a Word
 compresión, marca de agua, numeración, redacción real, formularios, comparar versiones y procesamiento
 por lotes.
 
+[0.5.0]: https://github.com/demian-luda/pdf-studio/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/demian-luda/pdf-studio/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/demian-luda/pdf-studio/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/demian-luda/pdf-studio/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/demian-luda/pdf-studio/compare/v0.1.0...v0.2.0

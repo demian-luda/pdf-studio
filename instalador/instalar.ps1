@@ -63,8 +63,11 @@ if (-not $SinEscritorio) {
     Crear-Acceso (Join-Path $carpetaEscritorio "PDF Studio.lnk")
 }
 
-# «Aplicaciones instaladas» (solo para este usuario)
-$clave = "$registro\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
+# «Aplicaciones instaladas» (solo para este usuario). Si antes se instaló con PDFStudio-Setup.exe,
+# su entrada se reemplaza por esta (su desinstalador se borró con la carpeta).
+$claveSetup = "$registro\Microsoft\Windows\CurrentVersion\Uninstall\{87131D3D-77BA-4A70-9E06-256BC9AB0EE5}_is1"
+if (Test-Path $claveSetup) { Remove-Item -Recurse -Force $claveSetup }
+$clave ="$registro\Microsoft\Windows\CurrentVersion\Uninstall\PDFStudio"
 New-Item -Force $clave | Out-Null
 $desinstalar = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$destino\desinstalar.ps1`""
 if ($Raiz) { $desinstalar += " -Raiz `"$Raiz`"" }

@@ -66,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
         instancia = Instancia()
         if instancia.entregar_a_otra(rutas):
             return 0
+    from pdf_studio.instancia import marcar_app_abierta
+    marcar_app_abierta()           # para que el instalador pida cerrarla antes de actualizar
 
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
@@ -108,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         ventana.abrir(rutas[0])
     if rutas[1:] or recibidos:
         ventana.abrir_varios(rutas[1:] + recibidos)
+    # Primer arranque: una bienvenida corta y opcional (después de mostrar la primera página)
+    ventana.bienvenida_al_arrancar()
     codigo = app.exec()
     if servidor is not None:
         servidor.cerrar()

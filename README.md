@@ -3,6 +3,13 @@
 Editor de PDF para Windows, **libre y gratuito** (licencia AGPL-3.0). Todo se hace en tu
 computadora: los documentos no se suben a ningún lado.
 
+> **Beta.** PDF Studio ya se puede usar todos los días, pero puede tener errores. Si encontrás uno,
+> [reportalo en GitHub](https://github.com/demian-luda/pdf-studio/issues) (Issues): contá qué hiciste
+> y qué pasó.
+
+**[⬇ Descargar PDF Studio para Windows](https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-Setup.exe)**
+(instalador de un solo archivo, siempre la última versión)
+
 ![PDF Studio](docs/capturas/claro_principal.png)
 
 ## Qué hace
@@ -32,28 +39,51 @@ computadora: los documentos no se suben a ningún lado.
 
 ## Instalación (para usar la app)
 
-1. Descargá `PDFStudio-<versión>-windows.zip` y descomprimilo completo.
-2. Hacé doble clic en **`Instalar.cmd`**. No pide permisos de administrador. El instalador:
-   - copia la app a `%LOCALAPPDATA%\Programs\PDF Studio`;
-   - crea los accesos directos en el menú Inicio y en el escritorio;
-   - agrega PDF Studio a «Abrir con» para los PDF, sin cambiar tu programa predeterminado.
-3. Abrí **PDF Studio** desde el menú Inicio.
+### Recomendada: el instalador
+
+1. Descargá **[PDFStudio-Setup.exe](https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-Setup.exe)**.
+   El link baja siempre la última versión.
+2. Hacé doble clic en el archivo descargado, después en **Siguiente** y en **Instalar**. No pide
+   permisos de administrador.
+3. Al terminar, dejá marcada la casilla **Abrir PDF Studio**. Queda un acceso directo en el
+   escritorio y en el menú Inicio.
+
+La primera vez que se abre, una bienvenida corta muestra cómo abrir un PDF, firmar, reconocer
+texto e instalar una fuente. Se puede saltear, y se vuelve a ver desde *Herramientas → Bienvenida*.
+
+El instalador ya trae todo (ver *Programas incluidos*), copia la app a
+`%LOCALAPPDATA%\Programs\PDF Studio` y agrega PDF Studio a «Abrir con» para los PDF, sin cambiar
+tu programa predeterminado.
+
+### Alternativa: el ZIP
+
+1. Descargá **[PDFStudio-windows.zip](https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-windows.zip)**
+   (también la última versión) y descomprimilo completo.
+2. Hacé doble clic en **`Instalar.cmd`**. Instala en la misma carpeta y de la misma forma que el
+   instalador, así que podés pasar de uno a otro cuando quieras.
 
 Si no querés instalarla, también funciona sin instalar: abrí `PDFStudio\PDFStudio.exe` desde la carpeta descomprimida.
 
-Si Windows muestra «Windows protegió su PC», es porque esta versión del ejecutable todavía no está firmada. Hacé clic en *Más información → Ejecutar de todas formas*. Para estar seguro de que el archivo es el original, compará su SHA-256 con el `SHA256SUMS.txt` del release:
+Las versiones anteriores, con su número en el nombre (`PDFStudio-<versión>-Setup.exe`), están en
+[Releases](https://github.com/demian-luda/pdf-studio/releases).
+
+### Si Windows muestra un aviso
+
+Si Windows muestra «Windows protegió su PC», es porque esta versión todavía no está firmada. Hacé
+clic en *Más información → Ejecutar de todas formas*. Para estar seguro de que el archivo es el
+original, compará su SHA-256 con el `SHA256SUMS.txt` del release:
 
 ```powershell
-Get-FileHash .\PDFStudio-0.3.1-windows.zip -Algorithm SHA256
+Get-FileHash .\PDFStudio-Setup.exe -Algorithm SHA256
 ```
 
 **Firma de código:** pedimos la firma gratuita para proyectos de código abierto de [SignPath Foundation](https://signpath.org/). Cuando la aprueben, los releases van a decir: *Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)*. La política de firma está en [CODE_SIGNING.md](CODE_SIGNING.md).
 
-**Para actualizar:** cerrá PDF Studio, descargá el ZIP de la versión nueva, descomprimilo y hacé doble clic en `Instalar.cmd`. Reemplaza la versión anterior; no hace falta desinstalarla, y tus firmas y tu configuración en `%APPDATA%\PDFStudio` se conservan. Qué cambió en cada versión está en [CHANGELOG.md](CHANGELOG.md).
+**Para actualizar:** cerrá PDF Studio, descargá el instalador de nuevo (el mismo link) y abrilo. Con el ZIP, descomprimí el nuevo y hacé doble clic en `Instalar.cmd`. Reemplaza la versión anterior; no hace falta desinstalarla, y tus firmas y tu configuración en `%APPDATA%\PDFStudio` se conservan. Qué cambió en cada versión está en [CHANGELOG.md](CHANGELOG.md).
 
 **Para usarlo como lector predeterminado:** clic derecho en cualquier PDF → *Abrir con* → *Elegir otra aplicación* → **PDF Studio** → *Siempre*. El instalador no lo hace por su cuenta.
 
-**Para desinstalar:** *Configuración → Aplicaciones → PDF Studio → Desinstalar*. Las firmas que guardaste quedan en `%APPDATA%\PDFStudio`.
+**Para desinstalar:** *Configuración → Aplicaciones → PDF Studio → Desinstalar*. Se borran la app, los accesos directos y las cachés; las firmas que guardaste y tu configuración quedan en `%APPDATA%\PDFStudio`, por si la volvés a instalar.
 
 ### Programas incluidos
 
@@ -101,6 +131,18 @@ El script:
 - copia `programas\tesseract` y `programas\ghostscript` al lado del `.exe` (si faltan, primero `python -m pdf_studio.dependencias.programas`);
 - genera `dist\PDFStudio-<versión>-windows.zip`, que lleva el instalador, la licencia y `LICENCIAS-TERCEROS.txt`.
 
+El instalador de un solo archivo se arma con [Inno Setup 6](https://jrsoftware.org/isinfo.php) a partir de esa carpeta
+(script [`instalador/PDFStudio.iss`](instalador/PDFStudio.iss)):
+
+```powershell
+python herramientas\empaquetar.py --setup-desde "dist\PDF Studio"   # → dist\PDFStudio-<versión>-Setup.exe
+```
+
+En GitHub Actions, el workflow lo instala en modo silencioso, corre la autoprueba sobre la app instalada
+(OCR real y compresión), lo instala encima otra vez y lo desinstala, comprobando que no queden restos salvo
+los datos del usuario ([`herramientas/probar_setup.ps1`](herramientas/probar_setup.ps1)). Ese script instala
+de verdad: no lo corras en tu PC.
+
 Si querés solo la carpeta, sin el ZIP, agregá `--sin-zip`.
 
 Los releases oficiales no se arman en una computadora personal: los arma GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)) a partir del código del repo, al crear un tag `v*`. Ese armado es reproducible:
@@ -122,7 +164,7 @@ pdf_studio/
   ui/                 ventana, cinta, visor, diálogos (PySide6)
   dependencias/       detector de faltantes e instalación asistida
   recursos/           íconos Lucide, fuentes libres, diccionarios, logo
-instalador/           instalar.ps1, desinstalar.ps1, Instalar.cmd
+instalador/           PDFStudio.iss (Setup), instalar.ps1, desinstalar.ps1, Instalar.cmd
 herramientas/         empaquetar.py, generar_iconos_app.py, catálogo de Google Fonts
 tests/                pruebas (pytest) y PDFs de ejemplo sin datos reales
 ```

@@ -78,6 +78,29 @@ class _Mutex:
             self._handle = None
 
 
+# El instalador (instalador/PDFStudio.iss, AppMutex) busca este mutex para pedir que se cierre la
+# app antes de instalar o desinstalar. Es fijo (el del canal cambia por instalación).
+MUTEX_APP_ABIERTA = "PDFStudioAbierto"
+_handle_app_abierta = None
+
+
+def marcar_app_abierta() -> None:
+    """Crea el mutex que le indica al instalador que PDF Studio está abierto. Queda tomado hasta
+    que el proceso termina (lo libera Windows)."""
+    global _handle_app_abierta
+    if _handle_app_abierta is not None or sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateMutexW.restype = wintypes.HANDLE
+        kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+        _handle_app_abierta = kernel32.CreateMutexW(None, False, MUTEX_APP_ABIERTA) or None
+    except (AttributeError, OSError):
+        pass
+
+
 def _permitir_primer_plano() -> None:
     """Windows solo deja pasar al frente una ventana si la pide el proceso que recibió el doble
     clic: este le cede ese permiso a la instancia principal."""

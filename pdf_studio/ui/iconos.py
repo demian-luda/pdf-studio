@@ -95,10 +95,11 @@ class _MotorIcono(QIconEngine):
         return "pdfstudio-lucide"
 
 
-def crear_icono(nombre: str, paleta: Paleta | None = None, primario: bool = False) -> QIcon:
-    """`primario`: el ícono va sobre el color de acento (botón principal) y usa su color de texto."""
+def crear_icono(nombre: str, paleta: Paleta | None = None, primario: bool = False, acento: bool = False) -> QIcon:
+    """`primario`: el ícono va sobre el color de acento (botón principal) y usa su color de texto.
+    `acento`: el ícono mismo va en el color de acento (ilustraciones, como en la bienvenida)."""
     p = paleta or gestor().paleta
-    normal = p.sobre_acento if primario else p.texto
+    normal = p.sobre_acento if primario else (p.acento if acento else p.texto)
     return QIcon(_MotorIcono(nombre, normal, p.acento, p.texto_suave))
 
 

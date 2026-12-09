@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Configuración de artefacto de SignPath para el instalador de un solo archivo (ver CODE_SIGNING.md).
+  El artefacto es «PDFStudio-Setup-sin-firmar», que sube el workflow .github/workflows/release.yml
+  (GitHub Actions lo entrega como ZIP): contiene solo PDFStudio-<versión>-Setup.exe, armado con
+  Inno Setup a partir de la carpeta de la app YA FIRMADA (configuración artifact-configuration.xml).
+  Se firma con Authenticode el Setup.exe.
+  Copiar este contenido en SignPath → Project → Artifact Configurations (una segunda configuración,
+  por ejemplo con el slug «setup»), y poner su slug en la variable SIGNPATH_SETUP_ARTIFACT_CONFIGURATION_SLUG.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="PDFStudio-*-Setup.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

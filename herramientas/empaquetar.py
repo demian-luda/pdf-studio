@@ -8,6 +8,8 @@ Uso (con el .venv):
     .\\.venv\\Scripts\\python.exe herramientas\\empaquetar.py --sin-zip  # solo la carpeta
     ... empaquetar.py --sin-ventana          # sin abrir la ventana del .exe (servidores de CI)
     ... empaquetar.py --zip-desde CARPETA    # solo el ZIP de una carpeta ya armada (p. ej. firmada)
+    ... empaquetar.py --setup-desde CARPETA  # PDFStudio-<versión>-Setup.exe (Inno Setup 6) de esa carpeta
+    ... empaquetar.py --copias-fijas         # copias sin versión y SHA256SUMS.txt de todo lo publicado
 
 Los releases oficiales los arma GitHub Actions (.github/workflows/release.yml); con
 SOURCE_DATE_EPOCH el ZIP es reproducible. También se escribe dist\\SHA256SUMS.txt.
@@ -18,6 +20,9 @@ Resultado:
     dist\\PDF Studio\\PDFStudio\\ghostscript\\   (Ghostscript incluido)
     dist\\PDF Studio\\Instalar.cmd               (copia a %LOCALAPPDATA%\\Programs y crea accesos directos)
     dist\\PDFStudio-<versión>-windows.zip        (todo lo anterior, para compartir)
+    dist\\PDFStudio-<versión>-Setup.exe          (instalador de un solo archivo, con --setup-desde)
+    dist\\PDFStudio-Setup.exe y PDFStudio-windows.zip   (copias sin versión, con --copias-fijas: los
+                                                links «releases/latest/download/...» bajan la última)
 """
 from __future__ import annotations
 
@@ -280,7 +285,7 @@ def comprimir(carpeta: Path = SALIDA) -> Path:
     commit en GitHub Actions; si no está, la de los archivos)."""
     import os
     import time
-    destino = DIST / f"PDFStudio-{__version__}-windows.zip"
+    destino = DIST / nombre_zip()
     destino.unlink(missing_ok=True)
     epoca = os.environ.get("SOURCE_DATE_EPOCH")
     fecha = time.gmtime(max(int(epoca), 315532800))[:6] if epoca else None      # el ZIP no admite antes de 1980
@@ -313,7 +318,114 @@ def sumas_sha256(*archivos: Path) -> Path:
     return destino
 
 
+INNO = RAIZ / "instalador" / "PDFStudio.iss"
+SETUP_FIJO = "PDFStudio-Setup.exe"
+ZIP_FIJO = "PDFStudio-windows.zip"
+
+
+def nombre_setup(version: str = __version__) -> str:
+    return f"PDFStudio-{version}-Setup.exe"
+
+
+def nombre_zip(version: str = __version__) -> str:
+    return f"PDFStudio-{version}-windows.zip"
+
+
+def buscar_iscc() -> Path:
+    """El compilador de Inno Setup 6: la variable ISCC o donde lo deja su instalador."""
+    import os
+    candidatos = [os.environ.get("ISCC", "")]
+    for variable, sub in (("ProgramFiles(x86)", "Inno Setup 6"), ("ProgramFiles", "Inno Setup 6"),
+                          ("LOCALAPPDATA", "Programs/Inno Setup 6")):
+        if os.environ.get(variable):
+            candidatos.append(str(Path(os.environ[variable]) / sub / "ISCC.exe"))
+    for c in candidatos:
+        if c and Path(c).is_file():
+            return Path(c)
+    raise SystemExit("No se encontró Inno Setup 6 (ISCC.exe). Indicá su ruta en la variable ISCC.")
+
+
+def imagenes_setup(destino: Path = BUILD) -> tuple[list[Path], list[Path]]:
+    """Imágenes del asistente con el logo (BMP, que Inno Setup acepta siempre), en tamaño normal
+    y doble para pantallas con escala. Colores de la paleta clara de la app."""
+    from PIL import Image
+
+    from pdf_studio.config import DIR_RECURSOS
+    from pdf_studio.ui.tema import CLARO
+    destino.mkdir(parents=True, exist_ok=True)
+    logo = Image.open(DIR_RECURSOS / "logo_256.png").convert("RGBA")
+
+    def imagen(ancho: int, alto: int, lado: int, color: str, nombre: str) -> Path:
+        fondo = Image.new("RGBA", (ancho, alto), color)
+        chico = logo.resize((lado, lado), Image.Resampling.LANCZOS)
+        fondo.alpha_composite(chico, ((ancho - lado) // 2, (alto - lado) // 2))
+        ruta = destino / nombre
+        fondo.convert("RGB").save(ruta, format="BMP")
+        return ruta
+    grandes = [imagen(164 * k, 314 * k, 112 * k, CLARO.superficie, f"setup_grande_{k}x.bmp") for k in (1, 2)]
+    chicas = [imagen(55 * k, 55 * k, 48 * k, CLARO.fondo, f"setup_chica_{k}x.bmp") for k in (1, 2)]
+    return grandes, chicas
+
+
+def comprobar_carpeta(carpeta: Path) -> None:
+    """La carpeta del ZIP tiene que estar completa: el Setup lleva exactamente lo mismo."""
+    app = carpeta / NOMBRE_EXE
+    for necesario in (app / f"{NOMBRE_EXE}.exe", app / "tesseract" / "tesseract.exe",
+                      app / "tesseract" / "tessdata" / "spa.traineddata",
+                      app / "tesseract" / "tessdata" / "eng.traineddata", app / "ghostscript" / "gswin64c.exe",
+                      carpeta / "LICENSE.txt", carpeta / "LICENCIAS-TERCEROS.txt", carpeta / "LEEME.md",
+                      carpeta / "VERSION.txt"):
+        if not necesario.is_file():
+            raise SystemExit(f"Falta {necesario}: armá primero la carpeta (herramientas/empaquetar.py).")
+    version = (carpeta / "VERSION.txt").read_text(encoding="utf-8").strip()
+    if version != __version__:
+        raise SystemExit(f"La carpeta es de la versión {version} y el código de la {__version__}.")
+
+
+def argumentos_iscc(carpeta: Path, grandes: list[Path], chicas: list[Path]) -> list[str]:
+    return [str(buscar_iscc()), "/Qp", f"/DVersion={__version__}", f"/DOrigen={carpeta}",
+            f"/DSalida={DIST.resolve()}", f"/DNombreSalida={Path(nombre_setup()).stem}",
+            "/DImagenGrande=" + ",".join(str(g) for g in grandes),
+            "/DImagenChica=" + ",".join(str(c) for c in chicas), str(INNO)]
+
+
+def armar_setup(carpeta: Path) -> Path:
+    """Instalador de un solo archivo con el mismo contenido que el ZIP (la app, Tesseract con
+    español e inglés y Ghostscript). `carpeta` es la que va en el ZIP (dist/PDF Studio o la firmada)."""
+    carpeta = carpeta.resolve()
+    comprobar_carpeta(carpeta)
+    grandes, chicas = imagenes_setup()
+    DIST.mkdir(parents=True, exist_ok=True)
+    destino = DIST / nombre_setup()
+    destino.unlink(missing_ok=True)
+    subprocess.run(argumentos_iscc(carpeta, grandes, chicas), check=True)
+    if not destino.is_file():
+        raise SystemExit("Inno Setup no generó el instalador")
+    return destino
+
+
+def copias_fijas() -> Path:
+    """Copias con nombre sin versión, para los links fijos
+    (https://github.com/demian-luda/pdf-studio/releases/latest/download/PDFStudio-Setup.exe),
+    y SHA256SUMS.txt de todo lo que se publica."""
+    publicar = []
+    for versionado, fijo in ((nombre_setup(), SETUP_FIJO), (nombre_zip(), ZIP_FIJO)):
+        origen = DIST / versionado
+        if not origen.is_file():
+            raise SystemExit(f"Falta {origen}")
+        shutil.copy2(origen, DIST / fijo)
+        publicar += [origen, DIST / fijo]
+    return sumas_sha256(*publicar)
+
+
 def main(argv: list[str]) -> int:
+    if "--setup-desde" in argv:
+        setup = armar_setup(Path(argv[argv.index("--setup-desde") + 1]))
+        print(f"Instalador: {setup} ({setup.stat().st_size / 1024 / 1024:.1f} MB)")
+        return 0
+    if "--copias-fijas" in argv:
+        print(copias_fijas().read_text(encoding="utf-8"))
+        return 0
     if "--zip-desde" in argv:
         # Solo comprimir una carpeta ya armada (p. ej. la que devuelve SignPath con el .exe firmado)
         carpeta = Path(argv[argv.index("--zip-desde") + 1])
