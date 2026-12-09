@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         ventana.abrir(rutas[0])
     if rutas[1:] or recibidos:
         ventana.abrir_varios(rutas[1:] + recibidos)
+    # Cinta en «Ver» en el primer arranque y sin PDF abierto; foco en «Abrir PDF» de la pantalla de inicio
+    ventana.preparar_arranque()
     # Primer arranque: una bienvenida corta y opcional (después de mostrar la primera página)
     ventana.bienvenida_al_arrancar()
     codigo = app.exec()

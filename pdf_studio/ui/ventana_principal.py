@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pymupdf
 from PIL import Image
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QIcon, QImage, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QComboBox, QDockWidget, QFileDialog, QInputDialog, QLabel,
-                               QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressDialog, QTabBar, QToolButton,
-                               QVBoxLayout, QWidget)
+                               QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressDialog, QStackedWidget, QTabBar,
+                               QToolButton, QVBoxLayout, QWidget)
 
-from pdf_studio import NOMBRE_APP, posiciones
+from pdf_studio import NOMBRE_APP, posiciones, recientes
 from pdf_studio.config import DIR_RECURSOS
 from pdf_studio.core.anotaciones import AgregarNota, AgregarResaltado, quads_de_palabras
 from pdf_studio.core.documento import Documento, ErrorContrasena, ErrorDocumento, Guardado, Limitacion
@@ -54,6 +54,7 @@ from pdf_studio.ui.cinta import Encabezado
 from pdf_studio.ui.colocacion import ImagenColocable
 from pdf_studio.ui.comparar import DialogoComparar
 from pdf_studio.ui.comunes import BarraAviso
+from pdf_studio.ui.inicio import PantallaInicio
 from pdf_studio.ui.dialogo_fidelidad import mostrar_guardado, preguntar_guardar_igual
 from pdf_studio.ui.edicion_texto import DialogoEditarTexto
 from pdf_studio.ui.firma_digital import DialogoCertificadoPrueba, DialogoFirmaDigital, DialogoValidarFirmas
@@ -75,6 +76,8 @@ from pdf_studio.ui.tema import gestor
 from pdf_studio.ui.visor import Modo, Visor
 
 PESTANAS = ("Ver", "Editar", "Firmar", "Páginas", "Herramientas")
+PESTANA_VER, PESTANA_EDITAR = 0, 1     # pestañas de la cinta
+CLAVE_YA_ARRANCO = "cinta/ya_arranco"   # en QSettings: ya hubo un primer arranque
 ESPERA_MAX_MS = 1000      # tope para lo que espera a la primera página (si nunca se dibuja)
 
 
@@ -148,7 +151,13 @@ class VentanaPrincipal(QMainWindow):
         capa.addWidget(self.barra_pestanas)
         capa.addWidget(self.aviso)
         capa.addWidget(self.busqueda)
-        capa.addWidget(self.visor, 1)
+        # Sin ningún PDF abierto, en lugar del visor vacío va la pantalla de inicio
+        self.inicio = PantallaInicio(self)
+        self.inicio.setFocusProxy(self.inicio.boton_abrir)
+        self.pila_centro = QStackedWidget(self)
+        self.pila_centro.addWidget(self.inicio)
+        self.pila_centro.addWidget(self.visor)
+        capa.addWidget(self.pila_centro, 1)
         self.setCentralWidget(centro)
 
         # Barra lateral (páginas / fuentes / faltantes)
@@ -490,11 +499,13 @@ class VentanaPrincipal(QMainWindow):
                   self.acc_sustituir, self.acc_chequear, None, self.acc_paleta, self.acc_bienvenida, self.acc_acerca):
             herramientas.addSeparator() if a is None else herramientas.addAction(a)
         enc.finalizar()
-        enc.pestanas.setCurrentIndex(1)       # arranca en "Editar"
+        enc.pestanas.setCurrentIndex(PESTANA_VER)     # sin PDF abierto, arranca en «Ver»
         self.setMenuWidget(enc)
         self._marcar_tema()
 
     def _conectar(self) -> None:
+        self.inicio.abrir_pedido.connect(self.accion_abrir)
+        self.inicio.abrir_ruta.connect(self.abrir_reciente)
         self.visor.primera_pintura.connect(lambda: self._reloj_pintura.start(0))
         self.barra_pestanas.currentChanged.connect(self._pestana_elegida)
         self.barra_pestanas.tabMoved.connect(self._pestana_movida)
@@ -555,7 +566,7 @@ class VentanaPrincipal(QMainWindow):
         regiones = [self.encabezado.pestanas]
         if self.barra_pestanas.isVisible():
             regiones.append(self.barra_pestanas)
-        regiones.append(self.visor)
+        regiones.append(self.pila_centro.currentWidget())     # el visor o la pantalla de inicio
         if self.dock_lateral.isVisible():
             regiones.append(self.lateral.pila.currentWidget())
         actual = QApplication.focusWidget()
@@ -800,6 +811,18 @@ class VentanaPrincipal(QMainWindow):
         if ruta:
             self.abrir(ruta)
 
+    def abrir_reciente(self, ruta: str) -> bool:
+        """Un PDF de la pantalla de inicio. Si ya no está (se movió o se borró), se avisa y sale
+        de la lista."""
+        if not Path(ruta).is_file():
+            recientes.quitar(ruta)
+            self.inicio.actualizar()
+            self._informar("No se encontró el PDF",
+                           f"El archivo ya no está en esa carpeta (se movió, se cambió de nombre o "
+                           f"se borró):\n\n{ruta}\n\nLo saqué de la lista de últimos PDFs.")
+            return False
+        return self.abrir(ruta)
+
     def abrir(self, ruta: str | Path) -> bool:
         """Abre el PDF en una pestaña nueva. Si ya está abierto, pasa a su pestaña."""
         ruta = Path(ruta)
@@ -826,6 +849,7 @@ class VentanaPrincipal(QMainWindow):
                 self._informar_error("No se pudo abrir", e)
                 return False
         documento.al_cambiar(self._documento_cambio)
+        recientes.agregar(documento.ruta_original)
         pestana = Pestana(documento)
         self._dejar_activa()
         self.pestanas.append(pestana)
@@ -912,6 +936,8 @@ class VentanaPrincipal(QMainWindow):
                 self._mostrar(self.pestanas[min(indice, len(self.pestanas) - 1)])
         self.barra_pestanas.setVisible(bool(self.pestanas))
         if not self.pestanas:
+            # Sin ningún PDF abierto, la cinta vuelve a «Ver» (lo de «Editar» no se puede usar)
+            self.encabezado.pestanas.setCurrentIndex(PESTANA_VER)
             # Sin documentos abiertos, el caché global de MuPDF (imágenes y fuentes decodificadas)
             # ya no le sirve a nadie: se devuelve esa memoria
             pymupdf.TOOLS.store_shrink(100)
@@ -1010,6 +1036,7 @@ class VentanaPrincipal(QMainWindow):
         self.bloque = None
         self._cache_fuentes = {}
         self.redaccion_pendiente = pestana.redaccion
+        self.pila_centro.setCurrentWidget(self.visor)
         self.visor.set_documento(documento)
         self.visor.restaurar_vista(vista if vista is not None else pestana.vista)
         self.miniaturas.set_documento(documento)
@@ -2779,6 +2806,7 @@ class VentanaPrincipal(QMainWindow):
     # ------------------------------------------------------------------ estado
     def _actualizar_estado(self) -> None:
         hay = self.documento is not None
+        self.pila_centro.setCurrentWidget(self.visor if hay else self.inicio)
         for a in (self.acc_guardar, self.acc_guardar_como, self.acc_sobrescribir, self.acc_cerrar,
                   self.acc_rotar_der, self.acc_rotar_izq, self.acc_buscar, self.acc_acercar,
                   self.acc_alejar, self.acc_zoom_real, self.acc_ajustar_ancho, self.acc_ajustar_pagina,
@@ -2826,6 +2854,19 @@ class VentanaPrincipal(QMainWindow):
         dialogo.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialogo.open()
         return dialogo
+
+    def preparar_arranque(self, ajustes: QSettings | None = None) -> None:
+        """Pestaña de la cinta al arrancar: «Ver» en el primer arranque y siempre que no se haya
+        abierto ningún PDF; si se abrió uno (doble clic en un PDF), «Editar», como siempre."""
+        ajustes = ajustes or QSettings("PDFStudio", "PDF Studio")
+        primero = str(ajustes.value(CLAVE_YA_ARRANCO, "false")).lower() not in ("true", "1")
+        ajustes.setValue(CLAVE_YA_ARRANCO, True)
+        if self.documento is None or primero:
+            self.encabezado.pestanas.setCurrentIndex(PESTANA_VER)
+        else:
+            self.encabezado.pestanas.setCurrentIndex(PESTANA_EDITAR)
+        if self.documento is None:
+            self.inicio.boton_abrir.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def bienvenida_al_arrancar(self) -> None:
         """Primer arranque: la bienvenida, cuando ya se ve la primera página. Con «No volver a

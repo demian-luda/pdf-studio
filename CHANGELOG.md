@@ -22,8 +22,16 @@ dicen, con un enlace para reportar errores en GitHub.
 - **Bienvenida** en el primer arranque: cuatro pantallas cortas (abrir un PDF, firmar, reconocer
   texto, instalar una fuente que un PDF pide), con «No volver a mostrar». Se vuelve a ver desde
   *Herramientas → Bienvenida*.
+- **Pantalla de inicio** cuando no hay ningún PDF abierto: un botón grande «Abrir PDF», el
+  recordatorio de que se puede arrastrar un PDF a la ventana y la lista de los últimos PDFs abiertos,
+  que se abren con un clic. Respeta el tema claro u oscuro y se usa con el teclado.
 
 ### Cambiado
+
+- Todos los textos del instalador y del desinstalador, incluidos los que trae Inno Setup, están en
+  español rioplatense, con «vos».
+- La cinta arranca en la pestaña **Ver** en el primer arranque y siempre que no haya ningún PDF
+  abierto (también al cerrar el último).
 
 - Al desinstalar (con el Setup o con el ZIP) también se borran las cachés de `%LOCALAPPDATA%\PDFStudio`.
   Las firmas y la configuración se conservan.

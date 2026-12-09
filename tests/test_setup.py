@@ -78,13 +78,41 @@ def test_desinstalar_deja_los_datos_del_usuario():
     assert "{userappdata}" not in borrar and "{appdata}" not in borrar.lower().replace("{localappdata}", "")
 
 
+ISL = INSTALADOR / "Rioplatense.isl"
+
+
+def _mensajes_isl(seccion: str) -> dict[str, str]:
+    texto = ISL.read_text(encoding="utf-8-sig")
+    return dict(re.findall(r"^([A-Za-z0-9]+)=(.*)$", _seccion(texto, seccion), re.M))
+
+
+def test_todos_los_textos_del_instalador_en_rioplatense():
+    """El .iss usa su propio archivo de idioma, con TODAS las claves de Default.isl de Inno
+    Setup (tests/claves_inno_isl.txt), así ningún texto por defecto queda con «usted»."""
+    texto = _iss()
+    assert re.search(r'^Name: "es"; MessagesFile: "Rioplatense.isl"$', _seccion(texto, "Languages"), re.M)
+    assert "compiler:Languages" not in texto and not re.search(r"^\[Messages\]", texto, re.M)
+    assert ISL.read_bytes().startswith(b"\xef\xbb\xbf")
+    claves = (RAIZ / "tests" / "claves_inno_isl.txt").read_text(encoding="utf-8").split()
+    mensajes, propios = _mensajes_isl("Messages"), _mensajes_isl("CustomMessages")
+    for clave in claves:
+        if clave.startswith("custom:"):
+            assert clave.removeprefix("custom:") in propios, clave
+        else:
+            assert clave in mensajes, clave
+    for clave in ("WelcomeLabel2", "FinishedLabel", "SetupAppRunningError", "ConfirmUninstall", "ClickNext"):
+        assert mensajes[clave], clave
+    assert mensajes["ClickNext"].startswith("Hacé clic en «Siguiente»")
+    usted = re.compile(r"haga clic|por favor|\bdesea|\bsu\b|\bsus\b|\bud\b|seleccione|introduzca|"
+                       r"debe iniciar|espere|está seguro|ciérrelo|presione|inténtelo", re.I)
+    for clave, valor in {**mensajes, **propios}.items():
+        assert not usted.search(valor), f"{clave}: {valor}"
+    # Los marcadores (%1, [name]...) son los mismos que en el original: Inno los reemplaza
+    assert "%1" in mensajes["SetupWindowTitle"] and "[name/ver]" in mensajes["WelcomeLabel2"]
+
+
 def test_textos_en_espanol_icono_y_abrir_al_terminar():
     texto = _iss()
-    assert r'MessagesFile: "compiler:Languages\Spanish.isl"' in texto
-    mensajes = _seccion(texto, "Messages")
-    for clave in ("WelcomeLabel2", "FinishedLabel", "SetupAppRunningError", "ConfirmUninstall"):
-        assert re.search(rf"^{clave}=.+", mensajes, re.M), clave
-    assert "Hacé clic" in mensajes and "Cerralo" in mensajes          # rioplatense
     assert r"SetupIconFile=..\pdf_studio\recursos\logo.ico" in texto
     assert (RAIZ / "pdf_studio" / "recursos" / "logo.ico").is_file()
     run = _seccion(texto, "Run")

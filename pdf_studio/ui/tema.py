@@ -228,6 +228,17 @@ QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 QSplitter::handle {{ background: {p.borde}; }}
 
+/* Pantalla de inicio (sin ningún PDF abierto) */
+#pantalla_inicio {{ background: {p.fondo}; }}
+#titulo_inicio {{ font-size: {round(t * 1.6, 1)}pt; font-weight: 600; }}
+QPushButton#boton_abrir_inicio {{ font-size: {round(t * 1.25, 1)}pt; padding: {pad * 3}px {pad * 8}px; }}
+QPushButton#item_reciente {{ background: transparent; border: 1px solid transparent; text-align: left;
+    padding: {pad}px {pad * 2}px; }}
+QPushButton#item_reciente:hover {{ background: {p.superficie_alta}; border-color: {p.borde}; }}
+QPushButton#item_reciente:focus {{ border: 2px solid {p.acento}; }}
+QPushButton#item_reciente:pressed {{ background: {p.acento_suave}; }}
+#nombre_reciente {{ font-weight: 600; }}
+
 /* Paleta de comandos */
 #paleta_comandos {{ background: {p.superficie}; border: 1px solid {p.borde}; border-radius: {r + 4}px; }}
 #paleta_comandos QLineEdit {{ font-size: {round(t * 1.2, 1)}pt; padding: {pad * 2}px; }}

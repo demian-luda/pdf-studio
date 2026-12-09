@@ -77,27 +77,8 @@ ChangesAssociations=yes
 SetupLogging=yes
 
 [Languages]
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
-
-[Messages]
-; En español rioplatense (los demás textos salen de Spanish.isl)
-SetupAppTitle=Instalar PDF Studio
-SetupWindowTitle=Instalar %1
-WelcomeLabel1=Te damos la bienvenida a PDF Studio
-WelcomeLabel2=Se va a instalar [name/ver] en tu computadora.%n%nNo hace falta ser administrador ni instalar nada más: el reconocimiento de texto (OCR) y la compresión ya vienen incluidos.%n%nSi tenés PDF Studio abierto, cerralo antes de seguir.
-ReadyLabel1=Todo listo para instalar PDF Studio.
-ReadyLabel2a=Hacé clic en «Instalar» para empezar.
-ReadyLabel2b=Hacé clic en «Instalar» para empezar.
-FinishedHeadingLabel=Listo: PDF Studio quedó instalado
-FinishedLabelNoIcons=PDF Studio quedó instalado en tu computadora.
-FinishedLabel=PDF Studio quedó instalado en tu computadora. Lo encontrás en el escritorio y en el menú Inicio.
-ClickFinish=Hacé clic en «Finalizar» para cerrar el instalador.
-ExitSetupMessage=La instalación no terminó: si salís ahora, PDF Studio no queda instalado.%n%nPodés volver a abrir el instalador cuando quieras.%n%n¿Salir de la instalación?
-SetupAppRunningError=PDF Studio está abierto.%n%nCerralo y hacé clic en «Aceptar» para seguir, o en «Cancelar» para salir.
-UninstallAppRunningError=PDF Studio está abierto.%n%nCerralo y hacé clic en «Aceptar» para seguir, o en «Cancelar» para salir.
-ConfirmUninstall=¿Querés desinstalar %1?%n%nTus firmas guardadas y tu configuración se conservan.
-UninstalledAll=%1 se desinstaló. Tus firmas guardadas y tu configuración se conservan, por si lo volvés a instalar.
-WizardPreparing=Preparando la instalación
+; Todos los textos del instalador y del desinstalador, con «vos» (archivo propio, basado en el Spanish.isl de Inno)
+Name: "es"; MessagesFile: "Rioplatense.isl"
 
 [InstallDelete]
 ; Una versión nueva reemplaza la anterior completa (como instalar.ps1): no quedan archivos viejos
