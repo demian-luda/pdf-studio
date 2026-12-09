@@ -115,7 +115,7 @@ def test_deshacer_describe_la_accion_en_el_tooltip(ventana, copia_pdf):
     assert "Rotar página 1" in tip and "Ctrl+Z" in tip
 
 
-def test_cinta_por_pestanas_y_teclado(ventana, qtbot):
+def test_cinta_por_pestanas_y_teclado(ventana, qtbot, copia_pdf):
     pestanas = ventana.encabezado.pestanas
     assert [pestanas.tabText(i) for i in range(pestanas.count())] == ["Ver", "Editar", "Firmar", "Páginas",
                                                                        "Herramientas"]
@@ -126,8 +126,15 @@ def test_cinta_por_pestanas_y_teclado(ventana, qtbot):
     boton = barra.widgetForAction(ventana.acc_rotar_der)
     assert boton.focusPolicy() & Qt.FocusPolicy.TabFocus
     assert boton.accessibleName() == "Rotar a la derecha"
-    # F6 pasa el foco entre regiones
+    # F6 pasa el foco entre regiones: sin PDF, a «Abrir PDF» de la pantalla de inicio
     ventana.encabezado.pestanas.setFocus()
+    ventana.siguiente_region()
+    assert ventana.inicio.boton_abrir.hasFocus()
+    # con un PDF abierto, a las pestañas de documentos y después al visor
+    ventana.abrir(copia_pdf("tablas.pdf"))
+    ventana.encabezado.pestanas.setFocus()
+    ventana.siguiente_region()
+    assert ventana.barra_pestanas.hasFocus()
     ventana.siguiente_region()
     assert ventana.visor.hasFocus()
 

@@ -47,7 +47,7 @@ Idioma de la interfaz: **español rioplatense**. Comentarios del código en espa
 | Imágenes (quitar fondo de firmas) | `Pillow`, `numpy` |
 | Análisis de fuentes e instancias variables | `fontTools` |
 | Fotos y escaneados a documento editable | `opencv-python-headless`, `python-docx`, `spylls` (corrector) |
-| Empaquetado | `PyInstaller`, en modo carpeta (ZIP con instalador) |
+| Empaquetado | `PyInstaller`, en modo carpeta (ZIP con instalador) + Inno Setup 6 (`PDFStudio-Setup.exe`) |
 
 Usar un entorno virtual (`.venv`). Versiones fijadas en `requirements.txt` (desarrollo) y `requirements-empaquetado.txt` (lo que arma el workflow).
 
@@ -58,9 +58,11 @@ pdf_studio/
   app.py                  # punto de entrada (también procesos auxiliares: --tarea, --ocrmypdf, --autoprueba)
   instancia.py            # instancia única: un doble clic con la app abierta suma una pestaña
   posiciones.py           # última página y zoom de cada PDF
+  recientes.py            # últimos PDFs abiertos (pantalla de inicio)
   autoprueba.py           # prueba el .exe armado, sin interfaz
   config.py, procesos.py, analisis_proceso.py
-  ui/                     # ventanas, pestañas, paneles, visor, miniaturas, diálogos, tema, íconos, cinta
+  ui/                     # ventanas, pestañas, paneles, visor, miniaturas, diálogos, tema, íconos, cinta,
+                          # inicio.py (pantalla sin PDF abierto)
   core/
     documento.py          # abrir/guardar, historial deshacer/rehacer
     fidelidad.py          # comparación de píxeles
@@ -80,7 +82,8 @@ pdf_studio/
     instalador.py         # instalación asistida (con confirmación)
     catalogo_fuentes.py   # fuentes libres (Google Fonts y archivos oficiales) y comerciales
   recursos/               # íconos Lucide, fuentes incluidas, diccionarios, logo
-instalador/               # instalar.ps1, desinstalar.ps1, Instalar.cmd
+instalador/               # PDFStudio.iss (Setup de un solo archivo) + Rioplatense.isl (todos sus textos, con «vos»),
+                          # instalar.ps1, desinstalar.ps1, Instalar.cmd
 herramientas/             # empaquetar.py, generar_iconos_app.py, catálogo de Google Fonts
 tests/
   pdfs_prueba/            # PDFs de ejemplo sin datos reales (fuentes/: casos difíciles sintéticos)
@@ -100,6 +103,7 @@ tests/
 - **Instancia única** (`instancia.py`): mutex con nombre de Windows + `QLocalServer`. Los procesos nuevos
   pasan sus rutas a la instancia abierta y terminan sin cargar pymupdf. `PDFSTUDIO_SIN_INSTANCIA_UNICA=1`
   la desactiva. El .exe incluye QtNetwork por esto.
+- **Sin PDF abierto** se ve la pantalla de inicio (`ui/inicio.py`: «Abrir PDF», arrastrar, últimos PDFs) y la cinta va a «Ver».
 - **Pestañas** (`ui/pestanas.py`): un solo visor y un solo juego de paneles; cada `Pestana` guarda la vista,
   la redacción pendiente, el análisis de fuentes y el aviso de su documento. `self.documento` es siempre
   el de la pestaña activa. Solo se analiza la pestaña activa. Lo que llega con un diálogo o una tarea en
@@ -201,8 +205,11 @@ Para PDFs con fuente privada: opción **"Reemplazar fuente en todo el documento"
 ## Versiones y publicación
 
 - Versión en `pyproject.toml` y `pdf_studio/__init__.py` (van siempre iguales). `CHANGELOG.md` en español con lo agregado en cada una.
-- Para publicar: subir la versión, actualizar el changelog, commit + push y crear el tag `vX.Y.Z`. El workflow `.github/workflows/release.yml` corre las pruebas, arma el `.exe` (con `--autoprueba`) y publica el release con el ZIP y `SHA256SUMS.txt`. Verificar que quede publicado con los dos archivos.
+- Para publicar: subir la versión, actualizar el changelog, commit + push y crear el tag `vX.Y.Z`. El workflow `.github/workflows/release.yml` corre las pruebas, arma el `.exe` (con `--autoprueba`) arma `PDFStudio-<versión>-Setup.exe` con Inno Setup, lo instala en silencio y corre la autoprueba sobre la app instalada, lo desinstala verificando que no queden restos (`herramientas/probar_setup.ps1`, que nunca se corre en la PC) y publica el release con el Setup y el ZIP, sus copias sin versión (`PDFStudio-Setup.exe`, `PDFStudio-windows.zip`, para los links `releases/latest/download/...`) y `SHA256SUMS.txt`. Verificar que quede publicado con los cinco archivos y que no quede como *pre-release* (los links fijos dejarían de andar).
+- El Setup y el instalador del ZIP usan la misma carpeta, los mismos accesos directos y las mismas claves; cada uno borra la entrada de *Aplicaciones* del otro. El `AppId` de `PDFStudio.iss` no cambia nunca. La app crea el mutex `PDFStudioAbierto` para que el Setup pida cerrarla.
+- Beta: `ES_BETA` y `URL_REPORTAR` en `pdf_studio/__init__.py` («Acerca de» y la bienvenida); el aviso de las notas sale de `herramientas/notas_release.py`.
 - El instalador reemplaza la versión anterior y conserva lo que hay en `%APPDATA%\PDFStudio`.
+- Textos del Setup: `instalador/Rioplatense.isl` tiene todas las claves del `Default.isl` de Inno (lista en `tests/claves_inno_isl.txt`). Al subir `INNO_VERSION`, actualizar esa lista con el `Default.isl` nuevo y traducir con «vos» las claves que falten.
 - Firma con SignPath Foundation: preparada y desactivada hasta que aprueben el proyecto (ver `CODE_SIGNING.md`).
 
 ## Pruebas

@@ -52,6 +52,9 @@ def cache_aislada(tmp_path, monkeypatch):
     # Las posiciones de lectura tampoco van al %APPDATA% real
     from pdf_studio import posiciones
     monkeypatch.setattr(posiciones, "_archivo", lambda: tmp_path / "appdata" / "posiciones.json")
+    # Ni la lista de últimos PDFs abiertos
+    from pdf_studio import recientes
+    monkeypatch.setattr(recientes, "_archivo", lambda: tmp_path / "appdata" / "recientes.json")
     yield
 
 
